@@ -14,7 +14,9 @@
 # request. That's this copy's one deliberate difference from the template's. The trade-off: a pull
 # request that changes action.yml also changes the check that lints it, and could make it pass
 # whatever it finds. Code-owner review of action.yml is what stands against that; a released,
-# pinned version would test the previous release instead of the change.
+# pinned version would test the previous release instead of the change. The Test workflow's job
+# "Findings fail the action" catches such a change, but isn't a required check yet: making it one
+# is a change to this repository's entry in github-organization's manifest.
 # YAML Lint installs yamllint inline, at a version pinned here that Dependabot doesn't update.
 name: Lint
 
@@ -43,8 +45,9 @@ jobs:
           persist-credentials: false
 
       # The action at the pull request's head, as callers run it. It reads .github/actionlint.yaml.
-      # actionlint checks .github/workflows/ and the local actions they use (this one included),
-      # not a root action.yml on its own; YAML Lint covers that file's syntax.
+      # actionlint checks the workflows in .github/workflows/. Of this action it checks only the
+      # with: inputs of the steps that use it, not its own steps or their run: scripts; YAML Lint
+      # covers action.yml's syntax.
       - name: Lint the workflows
         uses: ./
 

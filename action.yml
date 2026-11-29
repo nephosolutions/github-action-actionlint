@@ -11,8 +11,8 @@
 # - a Linux x86_64 runner (ubuntu-26.04).
 #
 # actionlint reads the caller's .github/actionlint.yaml (or .yml) from that checkout. Without one
-# it runs with its defaults, which don't know the ubuntu-26.04 label yet: callers whose jobs run on
-# it declare the label there (README.md, "Usage").
+# it runs with its defaults, which don't know the ubuntu-26.04 label yet (README.md, "Usage"):
+# callers whose jobs run on it declare the label there.
 name: actionlint
 description: >-
   Lints the GitHub Actions workflows of the checked-out repository with a pinned, checksum-verified
@@ -24,6 +24,9 @@ runs:
   steps:
     # Only the linux_amd64 archive is pinned. Anything else would download an archive whose
     # checksum isn't pinned, so it fails here instead.
+    # shellcheck is required, not optional: without it on PATH, actionlint skips its checks of run:
+    # blocks without a word and passes. It's on GitHub's runner image, but not in a container: job
+    # (where the steps run inside the container) or on most self-hosted runners.
     - name: Check the runner
       shell: bash
       run: |
@@ -32,12 +35,21 @@ runs:
             "(ubuntu-26.04), not on ${RUNNER_OS} ${RUNNER_ARCH}."
           exit 1
         fi
+        missing=()
+        for tool in curl tar sha256sum shellcheck; do
+          command -v "$tool" > /dev/null || missing+=("$tool")
+        done
+        if [ "${#missing[@]}" -gt 0 ]; then
+          echo "::error title=actionlint::Not found on the runner: ${missing[*]}." \
+            "Run the job on ubuntu-26.04, not in a container: job; without shellcheck, actionlint" \
+            "would skip its checks of run: blocks silently."
+          exit 1
+        fi
 
     # Checked against the SHA-256 pinned below, not only against the release's checksums file: a
     # release asset replaced together with its checksums file would still fail here.
     # Installed into a directory of its own under RUNNER_TEMP and called by its path, so the
-    # caller's PATH stays as it was. shellcheck, which actionlint runs on every run: block, is on
-    # the runner image.
+    # caller's PATH stays as it was.
     - name: Install actionlint
       id: install
       shell: bash
@@ -59,8 +71,9 @@ runs:
         tar -xzf "$archive" actionlint
         echo "path=${dir}/actionlint" >> "$GITHUB_OUTPUT"
 
-    # Runs in the workspace, the root of the caller's checkout: actionlint checks
-    # .github/workflows/ there, and the local actions those workflows use.
+    # Runs in the workspace, the root of the caller's checkout: actionlint checks the workflows in
+    # .github/workflows/ there, with shellcheck on every run: block. Of a local action a workflow
+    # uses, it checks only the with: inputs against the action's metadata, not its steps.
     - name: Lint the workflows
       shell: bash
       env:

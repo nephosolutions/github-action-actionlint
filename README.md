@@ -27,11 +27,13 @@ jobs:
       - uses: nephosolutions/github-action-actionlint@<sha> # v1.0.0
 ```
 
-actionlint checks the workflows in `.github/workflows/` and the local actions they use, with the repository's
-`.github/actionlint.yaml` (or `.yml`) if there is one. It runs [shellcheck](https://github.com/koalaman/shellcheck) on
-every `run:` block, from the runner image. Any error fails the step.
+actionlint checks the workflows in `.github/workflows/`, with the repository's `.github/actionlint.yaml` (or `.yml`) if
+there is one, and runs [shellcheck](https://github.com/koalaman/shellcheck) from the runner image on every `run:`
+block. Of a local action (`uses: ./…`) it checks only the `with:` inputs against the action's metadata, not the
+action's own steps. Any error fails the step. The action fails with an error if shellcheck isn't on the runner, for
+example in a `container:` job, rather than skip those checks silently.
 
-**Runner labels actionlint doesn't know yet:** actionlint 1.7.12 reports `ubuntu-26.04` as an unknown label, so a
+**Runner labels actionlint doesn't know yet:** the pinned actionlint reports `ubuntu-26.04` as an unknown label, so a
 repository whose jobs run on it declares the label in `.github/actionlint.yaml`, or the check fails on every such job.
 Repositories generated from github-actions-template have this file already:
 
@@ -67,8 +69,8 @@ more permissions, another runner) is a major release.
 | Permissions the caller must grant | `contents: read`, for the checkout |
 | Before the action | the caller's repository checked out into the workspace (`actions/checkout`, default `path`) |
 | Configuration | the caller's `.github/actionlint.yaml` or `.yml`; required for jobs on `ubuntu-26.04`, which it must declare as a label ([Usage](#usage)) |
-| Runner | `ubuntu-26.04` (Linux x86_64). On any other OS or architecture the action fails with an error. |
-| Network | `github.com` and its release downloads, to fetch actionlint |
+| Runner | `ubuntu-26.04` (Linux x86_64), with `curl`, `tar`, `sha256sum` and `shellcheck` on `PATH`; not a `container:` job. On another OS or architecture, or without one of these tools, the action fails with an error. |
+| Network | `github.com`, and `release-assets.githubusercontent.com`, where it redirects the release download |
 
 ## Updating actionlint
 
@@ -78,9 +80,12 @@ hand, the version and the SHA-256 together:
 1. Take the SHA-256 of `actionlint_<version>_linux_amd64.tar.gz` from the release's checksums file,
    `https://github.com/rhysd/actionlint/releases/download/v<version>/actionlint_<version>_checksums.txt`.
 2. Download the archive itself and check that `sha256sum` gives the same value.
-3. Set `ACTIONLINT_VERSION` and `ACTIONLINT_SHA256` in the `Install actionlint` step of `action.yml`. Remove the labels
-   in `.github/actionlint.yaml` that the new version knows.
-4. Open the pull request as `deps: actionlint <version>`: a patch release that reaches every caller through
+3. Set `ACTIONLINT_VERSION` and `ACTIONLINT_SHA256` in the `Install actionlint` step of `action.yml`. Replace the old
+   version everywhere else it's named (`git grep -n '<old version>'`: the comment in `.github/actionlint.yaml`).
+4. Remove the labels in `.github/actionlint.yaml` that the new version knows. Once it knows `ubuntu-26.04`, also
+   remove the note on runner labels under [Usage](#usage), the Configuration row's requirement under
+   [Interface](#interface) and the label remark in `action.yml`'s header: callers no longer need the config.
+5. Open the pull request as `deps: actionlint <version>`: a patch release that reaches every caller through
    Dependabot. A new actionlint can report findings an older one didn't; say so in the description if its release
    notes add checks.
 
@@ -166,9 +171,9 @@ commit message release-please reads; the Pull Request Check makes sure it's a Co
 `.github` from the package. A hand-made `deps:` bump of actionlint in `action.yml` does
 ([Updating actionlint](#updating-actionlint)).
 
-**No release loops:** the action uses no other action, and this repository's CI runs it from its own checkout
-(`uses: ./`), never a released version. Otherwise each release would be proposed back to this repository by
-Dependabot and cut the next one.
+**No release loops:** the action uses no other action, so no other repository's release is proposed here and back.
+This repository's own CI runs it from the checkout (`uses: ./`), which tests each pull request's change rather than the
+previous release.
 
 ### Reviewing a Dependabot pull request
 
