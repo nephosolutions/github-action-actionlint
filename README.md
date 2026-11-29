@@ -110,9 +110,10 @@ checks that the action fails on a workflow with an error.
 | `release-please-config.json`, `.release-please-manifest.json` | One package at the root, tags `vX.Y.Z` from 1.0.0, one `CHANGELOG.md`. Changes under `.github/` cut no release. |
 | `REUSE.toml`, `LICENSES/Apache-2.0.txt` | Copyright and license of the files without an SPDX header (this README, the pull request template, the two JSON files, the `CHANGELOG.md` release-please creates), and the license text where [REUSE](https://reuse.software) looks for it. `LICENSE` holds the same text for GitHub. |
 
-`Pull Request Check`, `actionlint` and `YAML Lint` are the required checks on `main`, set by
-[github-organization](https://github.com/nephosolutions/github-organization). They are the job names, so rename a
-job there first.
+`Pull Request Check`, `actionlint` and `YAML Lint` are the required checks on `main`, set in the organization's
+repository settings (managed as code) on the template and every repository generated from it; this repository also
+requires `Findings fail the action`, the job of `.github/workflows/test.yaml`. They are the job names, so rename a job
+there first.
 
 ## Release App
 
@@ -148,10 +149,7 @@ What the job needs:
 
 Until all of this is set up, the job fails on every push to `main` with a pointer to this section.
 
-NephoSolutions maintainers: the setup procedure (App naming, the manifest entry that sets variable, environment and
-ruleset through Terraform, key rotation) is the runbook
-[docs/github-actions.md](https://github.com/nephosolutions/github-organization/blob/main/docs/github-actions.md) in
-github-organization.
+Maintainers in the nephosolutions organization follow its internal runbook for this setup.
 
 ## Versions
 
@@ -192,6 +190,10 @@ workflow that receives a secret or `id-token: write`.
 - Pin every action to a full commit SHA with its version as a comment, and run jobs on a fixed runner image
   (`ubuntu-26.04`), not `ubuntu-latest`.
 - Give every workflow `permissions: {}` at the top, and each job only what it needs.
+- Pass values into `run:` scripts through `env:`, never as `${{ }}` expressions inside the script.
+- No job fails as its intended result: a negative test asserts the expected failure inside a job that itself
+  succeeds (a step with `continue-on-error: true` and a check of its `outcome`), so every check on a pull request is
+  green when the change is right.
 - Never `pull_request_target`, and never `workflow_run` with secrets: both run with the base repository's secrets on
   code a pull request can influence.
 - Run `actionlint` and `yamllint .` before pushing, the same as CI: errors fail, warnings (line length) only show.

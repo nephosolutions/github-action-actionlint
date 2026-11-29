@@ -5,9 +5,9 @@
 # Lints the workflows (actionlint) and every YAML file (yamllint). Runs on every pull request,
 # with no paths filter: a required check that doesn't run blocks the pull request.
 #
-# The job names "actionlint" and "YAML Lint" are required status checks, set by
-# github-organization on github-actions-template and every repository generated from it. Don't
-# rename them here or there alone. github-actions-template is the canonical source of this file.
+# The job names "actionlint" and "YAML Lint" are required status checks, set in the organization's
+# repository settings (managed as code) on github-actions-template and every repository generated
+# from it. Don't rename them here or there alone. github-actions-template is the canonical source of this file.
 #
 # YAML Lint runs a NephoSolutions action, pinned by SHA: yamllint's version and hashes live in that
 # action, and Dependabot proposes its releases here like any other action update, without the
@@ -20,8 +20,7 @@
 # that changes action.yml also changes the check that lints it, and could make it pass whatever it
 # finds. Code-owner review of action.yml is what stands against that; a released, pinned version
 # would test the previous release instead of the change. The Test workflow's job "Findings fail
-# the action" catches such a change, but isn't a required check yet: making it one is a change to
-# this repository's entry in github-organization's manifest.
+# the action", a required check too, catches such a change.
 name: Lint
 
 on:
