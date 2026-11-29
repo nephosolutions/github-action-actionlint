@@ -1,0 +1,72 @@
+---
+# SPDX-FileCopyrightText: 2026 NephoSolutions srl
+# SPDX-License-Identifier: Apache-2.0
+#
+# Tests that the action fails when actionlint reports an error, and only then: the job runs the
+# action first on the clean checkout, which must pass, then again with a broken workflow added.
+# The runner check, download and checksum are the same in both runs, so a failure of the second can
+# only come from the lint step (or a download that fails even after curl's retries).
+#
+# Not a required check. Runs on every pull request, with no paths filter, like lint.yaml.
+name: Test
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  findings-fail:
+    name: Findings fail the action
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Proves that the runner check, download and checksum pass in this job, and that the action
+      # passes on workflows without errors.
+      - name: Run the action on the clean checkout
+        uses: ./
+
+      # Written into the checkout here, not committed: actionlint checks .github/workflows/ only,
+      # so the fixture must live there, where the required actionlint check would also find it.
+      # The job needs one that doesn't exist, which actionlint reports.
+      - name: Add a workflow with an error
+        run: |
+          cat > .github/workflows/fixture-broken.yaml <<'EOF'
+          name: Broken
+          on: push
+          permissions: {}
+          jobs:
+            broken:
+              needs: does-not-exist
+              runs-on: ubuntu-26.04
+              steps:
+                - run: echo broken
+          EOF
+
+      - name: Run the action on the broken workflow
+        id: actionlint
+        continue-on-error: true
+        uses: ./
+
+      - name: Check that the action failed
+        env:
+          OUTCOME: ${{ steps.actionlint.outcome }}
+        run: |
+          if [ "$OUTCOME" != failure ]; then
+            echo "::error title=Test::The action's outcome is '${OUTCOME}', expected 'failure': it didn't fail on a workflow with an error."
+            exit 1
+          fi
+          echo "The action passed on the clean checkout and failed on the broken workflow, as it should."
