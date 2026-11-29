@@ -1,0 +1,64 @@
+# SPDX-FileCopyrightText: 2026 NephoSolutions srl
+# SPDX-License-Identifier: Apache-2.0
+#
+# Tests that the action fails when actionlint reports an error. The passing case is the actionlint
+# job in lint.yaml, which runs the action on this repository's own workflows.
+#
+# Not a required check. Runs on every pull request, with no paths filter, like lint.yaml.
+name: Test
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  findings-fail:
+    name: Findings fail the action
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Written into the checkout here, not committed: actionlint checks .github/workflows/ only,
+      # so the fixture must live there, where the required actionlint check would also find it.
+      # The job needs one that doesn't exist, which actionlint reports.
+      - name: Add a workflow with an error
+        run: |
+          cat > .github/workflows/fixture-broken.yaml <<'EOF'
+          name: Broken
+          on: push
+          permissions: {}
+          jobs:
+            broken:
+              needs: does-not-exist
+              runs-on: ubuntu-26.04
+              steps:
+                - run: echo broken
+          EOF
+
+      - name: Run the action
+        id: actionlint
+        continue-on-error: true
+        uses: ./
+
+      - name: Check that the action failed
+        env:
+          OUTCOME: ${{ steps.actionlint.outcome }}
+        run: |
+          if [ "$OUTCOME" != failure ]; then
+            echo "::error title=Test::The action's outcome is '${OUTCOME}', expected 'failure': it didn't fail on a workflow with an error."
+            exit 1
+          fi
+          echo "The action failed on the broken workflow, as it should."
