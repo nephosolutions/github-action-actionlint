@@ -11,7 +11,10 @@
 #
 # In this repository, the actionlint job runs the action from the pull request's own checkout
 # (uses: ./) instead of a released version, so the required check tests the action on every pull
-# request. That's this copy's one deliberate difference from the template's.
+# request. That's this copy's one deliberate difference from the template's. The trade-off: a pull
+# request that changes action.yml also changes the check that lints it, and could make it pass
+# whatever it finds. Code-owner review of action.yml is what stands against that; a released,
+# pinned version would test the previous release instead of the change.
 # YAML Lint installs yamllint inline, at a version pinned here that Dependabot doesn't update.
 name: Lint
 

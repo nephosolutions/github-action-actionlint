@@ -1,8 +1,11 @@
+---
 # SPDX-FileCopyrightText: 2026 NephoSolutions srl
 # SPDX-License-Identifier: Apache-2.0
 #
-# Tests that the action fails when actionlint reports an error. The passing case is the actionlint
-# job in lint.yaml, which runs the action on this repository's own workflows.
+# Tests that the action fails when actionlint reports an error, and only then: the job runs the
+# action first on the clean checkout, which must pass, then again with a broken workflow added.
+# The runner check, download and checksum are the same in both runs, so a failure of the second can
+# only come from the lint step (or a download that fails even after curl's retries).
 #
 # Not a required check. Runs on every pull request, with no paths filter, like lint.yaml.
 name: Test
@@ -31,6 +34,11 @@ jobs:
         with:
           persist-credentials: false
 
+      # Proves that the runner check, download and checksum pass in this job, and that the action
+      # passes on workflows without errors.
+      - name: Run the action on the clean checkout
+        uses: ./
+
       # Written into the checkout here, not committed: actionlint checks .github/workflows/ only,
       # so the fixture must live there, where the required actionlint check would also find it.
       # The job needs one that doesn't exist, which actionlint reports.
@@ -48,7 +56,7 @@ jobs:
                 - run: echo broken
           EOF
 
-      - name: Run the action
+      - name: Run the action on the broken workflow
         id: actionlint
         continue-on-error: true
         uses: ./
@@ -61,4 +69,4 @@ jobs:
             echo "::error title=Test::The action's outcome is '${OUTCOME}', expected 'failure': it didn't fail on a workflow with an error."
             exit 1
           fi
-          echo "The action failed on the broken workflow, as it should."
+          echo "The action passed on the clean checkout and failed on the broken workflow, as it should."

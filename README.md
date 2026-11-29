@@ -28,9 +28,18 @@ jobs:
 ```
 
 actionlint checks the workflows in `.github/workflows/` and the local actions they use, with the repository's
-`.github/actionlint.yaml` (or `.yml`) if there is one, for example to declare runner labels actionlint doesn't know yet.
-It runs [shellcheck](https://github.com/koalaman/shellcheck) on every `run:` block, from the runner image. Any error
-fails the step.
+`.github/actionlint.yaml` (or `.yml`) if there is one. It runs [shellcheck](https://github.com/koalaman/shellcheck) on
+every `run:` block, from the runner image. Any error fails the step.
+
+**Runner labels actionlint doesn't know yet:** actionlint 1.7.12 reports `ubuntu-26.04` as an unknown label, so a
+repository whose jobs run on it declares the label in `.github/actionlint.yaml`, or the check fails on every such job.
+Repositories generated from github-actions-template have this file already:
+
+```yaml
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
+```
 
 Pin the commit SHA of a release, with its version as a comment. A tag can be moved and a branch moves on its own; a
 SHA runs exactly the code that was reviewed and released. Take the SHA of a `vX.Y.Z` tag from the releases, not a
@@ -57,7 +66,7 @@ more permissions, another runner) is a major release.
 | Outputs | none |
 | Permissions the caller must grant | `contents: read`, for the checkout |
 | Before the action | the caller's repository checked out into the workspace (`actions/checkout`, default `path`) |
-| Configuration | the caller's `.github/actionlint.yaml` or `.yml`, optional |
+| Configuration | the caller's `.github/actionlint.yaml` or `.yml`; required for jobs on `ubuntu-26.04`, which it must declare as a label ([Usage](#usage)) |
 | Runner | `ubuntu-26.04` (Linux x86_64). On any other OS or architecture the action fails with an error. |
 | Network | `github.com` and its release downloads, to fetch actionlint |
 
@@ -138,6 +147,7 @@ NephoSolutions maintainers: the setup procedure (App naming, the manifest entry 
 ruleset through Terraform, key rotation) is the runbook
 [docs/github-actions.md](https://github.com/nephosolutions/github-organization/blob/main/docs/github-actions.md) in
 github-organization.
+
 ## Versions
 
 The repository is released as a whole by [release-please](https://github.com/googleapis/release-please): tags

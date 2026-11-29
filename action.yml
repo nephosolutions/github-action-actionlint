@@ -1,3 +1,4 @@
+---
 # SPDX-FileCopyrightText: 2026 NephoSolutions srl
 # SPDX-License-Identifier: Apache-2.0
 #
@@ -10,7 +11,8 @@
 # - a Linux x86_64 runner (ubuntu-26.04).
 #
 # actionlint reads the caller's .github/actionlint.yaml (or .yml) from that checkout. Without one
-# it runs with its defaults.
+# it runs with its defaults, which don't know the ubuntu-26.04 label yet: callers whose jobs run on
+# it declare the label there (README.md, "Usage").
 name: actionlint
 description: >-
   Lints the GitHub Actions workflows of the checked-out repository with a pinned, checksum-verified
