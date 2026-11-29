@@ -101,7 +101,7 @@ checks that the action fails on a workflow with an error.
 | File | What it does |
 |------|--------------|
 | `.github/workflows/pull-request.yaml` | Job **Pull Request Check**: the pull request's title is a Conventional Commit (or GitHub's `Revert "…"`), its description has a *Why* and a *What* section and at least 30 characters besides them. Bots are exempt from the description check, not the title check. |
-| `.github/workflows/lint.yaml` | Jobs **actionlint** (lints the workflows, here with this action from the pull request's checkout, `uses: ./`) and **YAML Lint** (lints every YAML file against `.yamllint`). |
+| `.github/workflows/lint.yaml` | Jobs **actionlint** (lints the workflows, here with this action from the pull request's checkout, `uses: ./`) and **YAML Lint** (lints every YAML file against `.yamllint`, with [github-action-yamllint](https://github.com/nephosolutions/github-action-yamllint) pinned by SHA). |
 | `.github/workflows/release.yaml` | Job **Release Please**: opens the release pull request and tags `vX.Y.Z`, as the repository's own release App. Skipped on template repositories. |
 | `.github/dependabot.yml` | Weekly grouped update of the action pins, prefix `deps`, a 7-day cooldown except for `nephosolutions/*`. |
 | `.github/CODEOWNERS` | `@nephosolutions/github-actions-maintainers` owns everything. |
@@ -171,9 +171,10 @@ commit message release-please reads; the Pull Request Check makes sure it's a Co
 `.github` from the package. A hand-made `deps:` bump of actionlint in `action.yml` does
 ([Updating actionlint](#updating-actionlint)).
 
-**No release loops:** the action uses no other action, so no other repository's release is proposed here and back.
-This repository's own CI runs it from the checkout (`uses: ./`), which tests each pull request's change rather than the
-previous release.
+**No release loops:** the action itself uses no other action. This repository's CI uses github-action-yamllint, whose
+CI uses this action, but Dependabot's bumps of those pins touch only `.github/`, which neither repository releases, so a
+release of one never cuts a release of the other. This repository's own CI runs this action from the checkout
+(`uses: ./`), which tests each pull request's change rather than the previous release.
 
 ### Reviewing a Dependabot pull request
 
