@@ -9,15 +9,19 @@
 # github-organization on github-actions-template and every repository generated from it. Don't
 # rename them here or there alone. github-actions-template is the canonical source of this file.
 #
-# In this repository, the actionlint job runs the action from the pull request's own checkout
-# (uses: ./) instead of a released version, so the required check tests the action on every pull
-# request. That's this copy's one deliberate difference from the template's. The trade-off: a pull
-# request that changes action.yml also changes the check that lints it, and could make it pass
-# whatever it finds. Code-owner review of action.yml is what stands against that; a released,
-# pinned version would test the previous release instead of the change. The Test workflow's job
-# "Findings fail the action" catches such a change, but isn't a required check yet: making it one
-# is a change to this repository's entry in github-organization's manifest.
-# YAML Lint installs yamllint inline, at a version pinned here that Dependabot doesn't update.
+# YAML Lint runs a NephoSolutions action, pinned by SHA: yamllint's version and hashes live in that
+# action, and Dependabot proposes its releases here like any other action update, without the
+# cooldown (nephosolutions/* is excluded from it in dependabot.yml). Those bumps touch only
+# .github/, which release-please-config.json excludes, so they cut no release of this action.
+#
+# The actionlint job runs this repository's own action from the pull request's checkout (uses: ./)
+# instead of a released version, so the required check tests the action on every pull request.
+# That's this copy's one deliberate difference from the template's. The trade-off: a pull request
+# that changes action.yml also changes the check that lints it, and could make it pass whatever it
+# finds. Code-owner review of action.yml is what stands against that; a released, pinned version
+# would test the previous release instead of the change. The Test workflow's job "Findings fail
+# the action" catches such a change, but isn't a required check yet: making it one is a change to
+# this repository's entry in github-organization's manifest.
 name: Lint
 
 on:
@@ -63,25 +67,6 @@ jobs:
         with:
           persist-credentials: false
 
-      # yamllint and its runtime dependencies, each pinned by version and wheel sha256, so a replaced
-      # or compromised release on PyPI fails the hash check instead of running. Not the image's own
-      # yamllint, which changes with every image update.
-      # - A venv of the image's system Python: pip into the system Python is refused (PEP 668).
-      # - PyYAML's hash is its CPython 3.14 x86_64 wheel, ubuntu-26.04's Python. Moving runs-on to an
-      #   image with another Python fails here until that hash moves too, on purpose.
-      # Dependabot updates none of this; bump versions and hashes together.
-      - name: Install yamllint
-        run: |
-          /usr/bin/python3 -m venv "${RUNNER_TEMP}/yamllint"
-          cat > "${RUNNER_TEMP}/yamllint-requirements.txt" <<'EOF'
-          yamllint==1.38.0 --hash=sha256:fc394a5b3be980a4062607b8fdddc0843f4fa394152b6da21722f5d59013c220
-          pathspec==1.1.1 --hash=sha256:a00ce642f577bf7f473932318056212bc4f8bfdf53128c78bbd5af0b9b20b189
-          pyyaml==6.0.4 --hash=sha256:c604dc2613c417130479cdd6e55c2faa691b6365aa82b3dafddfcecc2eaf1ac7
-          EOF
-          "${RUNNER_TEMP}/yamllint/bin/pip" install --disable-pip-version-check --no-input \
-            --require-hashes --only-binary :all: --no-deps \
-            --requirement "${RUNNER_TEMP}/yamllint-requirements.txt"
-
       # Reads .yamllint. Errors fail the check; warnings appear as annotations only.
       - name: Lint YAML
-        run: '"${RUNNER_TEMP}/yamllint/bin/yamllint" --format github .'
+        uses: nephosolutions/github-action-yamllint@ba4a4a768294ef7eeee832dad67108b0719d9108 # v1.0.0
