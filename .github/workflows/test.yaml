@@ -7,7 +7,13 @@
 # The runner check, download and checksum are the same in both runs, so a failure of the second can
 # only come from the lint step (or a download that fails even after curl's retries).
 #
-# Not a required check. Runs on every pull request, with no paths filter, like lint.yaml.
+# The job asserts the failure inside itself (continue-on-error and a check of the outcome), so it
+# passes when the action is right; no job here fails as its intended result.
+#
+# The job name "Findings fail the action" is a required status check of this repository, set in the
+# organization's repository settings (managed as code); don't rename it here or there alone. Runs
+# on every pull request, with no paths filter, like lint.yaml: a required check that doesn't run
+# blocks the pull request.
 name: Test
 
 on:
